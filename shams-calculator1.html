@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHAMS Calculator - CAGR & XIRR</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 15px 30px;
+            background: none;
+            border: none;
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab:hover {
+            color: #667eea;
+        }
+
+        .calculator-section {
+            display: none;
+        }
+
+        .calculator-section.active {
+            display: block;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 1em;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .currency-input {
+            position: relative;
+        }
+
+        .currency-input::before {
+            content: '₹';
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.2em;
+            color: #666;
+            font-weight: 600;
+        }
+
+        .currency-input input {
+            padding-left: 35px;
+        }
+
+        .xirr-table {
+            margin-top: 20px;
+        }
+
+        .xirr-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 15px;
+            margin-bottom: 15px;
+            align-items: end;
+        }
+
+        .add-row-btn, .remove-row-btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .add-row-btn {
+            background: #4caf50;
+            color: white;
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        .add-row-btn:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .remove-row-btn {
+            background: #f44336;
+            color: white;
+            padding: 12px 15px;
+        }
+
+        .remove-row-btn:hover {
+            background: #da190b;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .calculate-btn, .download-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .calculate-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .download-btn {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .download-btn:hover {
+            background: #ee5a52;
+            transform: translateY(-2px);
+        }
+
+        .download-btn.excel {
+            background: #10b981;
+        }
+
+        .download-btn.excel:hover {
+            background: #059669;
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 30px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 15px;
+            color: white;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result h3 {
+            font-size: 1.5em;
+            margin-bottom: 15px;
+        }
+
+        .result-value {
+            font-size: 3em;
+            font-weight: bold;
+            margin: 10px 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .result-details {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .result-details p {
+            margin: 8px 0;
+            font-size: 1.1em;
+        }
+
+        .footer {
+            background: #f5f5f5;
+            padding: 20px;
+            text-align: center;
+            color: #666;
+            font-size: 0.95em;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .footer strong {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .xirr-row {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .result-value {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧮 SHAMS Calculator</h1>
+            <p>Comprehensive CAGR & XIRR Investment Calculator</p>
+        </div>
+
+        <div class="content">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('cagr')">CAGR Calculator</button>
+                <button class="tab" onclick="switchTab('xirr')">XIRR Calculator</button>
+            </div>
+
+            <!-- CAGR Calculator -->
+            <div id="cagr" class="calculator-section active">
+                <div class="input-group">
+                    <label for="initialValue">Initial Investment Amount</label>
+                    <div class="currency-input">
+                        <input type="number" id="initialValue" placeholder="Enter initial investment" step="0.01">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="finalValue">Final Investment Value</label>
+                    <div class="currency-input">
+                        <input type="number" id="finalValue" placeholder="Enter final value" step="0.01">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="years">Investment Period (Years)</label>
+                    <input type="number" id="years" placeholder="Enter number of years" step="0.01">
+                </div>
+
+                <div class="button-group">
+                    <button class="calculate-btn" onclick="calculateCAGR()">Calculate CAGR</button>
+                </div>
+
+                <div id="cagrResult" class="result">
+                    <h3>📊 CAGR Results</h3>
+                    <div class="result-value" id="cagrValue"></div>
+                    <div class="result-details" id="cagrDetails"></div>
+                    <div class="button-group" style="margin-top: 20px;">
+                        <button class="download-btn excel" onclick="downloadCAGRExcel()">📥 Download Excel</button>
+                        <button class="download-btn" onclick="downloadCAGRPDF()">📄 Download PDF</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- XIRR Calculator -->
+            <div id="xirr" class="calculator-section">
+                <div class="xirr-table" id="xirrTable">
+                    <div class="xirr-row">
+                        <div class="input-group">
+                            <label>Date</label>
+                            <input type="date" class="xirr-date" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Cash Flow (₹)</label>
+                            <input type="number" class="xirr-amount" placeholder="Negative for investment, positive for returns" step="0.01" required>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="add-row-btn" onclick="addXIRRRow()">➕ Add Cash Flow</button>
+
+                <div class="button-group">
+                    <button class="calculate-btn" onclick="calculateXIRR()">Calculate XIRR</button>
+                </div>
+
+                <div id="xirrResult" class="result">
+                    <h3>📊 XIRR Results</h3>
+                    <div class="result-value" id="xirrValue"></div>
+                    <div class="result-details" id="xirrDetails"></div>
+                    <div class="button-group" style="margin-top: 20px;">
+                        <button class="download-btn excel" onclick="downloadXIRRExcel()">📥 Download Excel</button>
+                        <button class="download-btn" onclick="downloadXIRRPDF()">📄 Download PDF</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Developed and designed by <strong>Shamsudeen EP</strong></p>
+        </div>
+    </div>
+
+    <script>
+        let cagrData = {};
+        let xirrData = {};
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.calculator-section').forEach(s => s.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tab).classList.add('active');
+        }
+
+        function calculateCAGR() {
+            const initial = parseFloat(document.getElementById('initialValue').value);
+            const final = parseFloat(document.getElementById('finalValue').value);
+            const years = parseFloat(document.getElementById('years').value);
+
+            if (!initial || !final || !years || initial <= 0 || final <= 0 || years <= 0) {
+                alert('Please enter valid positive values for all fields');
+                return;
+            }
+
+            const cagr = (Math.pow(final / initial, 1 / years) - 1) * 100;
+            const absoluteReturn = final - initial;
+            const percentageReturn = (absoluteReturn / initial) * 100;
+
+            cagrData = {
+                initial,
+                final,
+                years,
+                cagr,
+                absoluteReturn,
+                percentageReturn
+            };
+
+            document.getElementById('cagrValue').textContent = cagr.toFixed(2) + '%';
+            document.getElementById('cagrDetails').innerHTML = `
+                <p><strong>Initial Investment:</strong> ₹${initial.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</p>
+                <p><strong>Final Value:</strong> ₹${final.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</p>
+                <p><strong>Investment Period:</strong> ${years} years</p>
+                <p><strong>Absolute Return:</strong> ₹${absoluteReturn.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</p>
+                <p><strong>Total Return:</strong> ${percentageReturn.toFixed(2)}%</p>
+            `;
+            document.getElementById('cagrResult').classList.add('show');
+        }
+
+        function addXIRRRow() {
+            const table = document.getElementById('xirrTable');
+            const newRow = document.createElement('div');
+            newRow.className = 'xirr-row';
+            newRow.innerHTML = `
+                <div class="input-group">
+                    <label>Date</label>
+                    <input type="date" class="xirr-date" required>
+                </div>
+                <div class="input-group">
+                    <label>Cash Flow (₹)</label>
+                    <input type="number" class="xirr-amount" placeholder="Negative for investment, positive for returns" step="0.01" required>
+                </div>
+                <button class="remove-row-btn" onclick="removeXIRRRow(this)">✕</button>
+            `;
+            table.appendChild(newRow);
+        }
+
+        function removeXIRRRow(button) {
+            button.parentElement.remove();
+        }
+
+        function calculateXIRR() {
+            const dates = Array.from(document.querySelectorAll('.xirr-date')).map(input => input.value);
+            const amounts = Array.from(document.querySelectorAll('.xirr-amount')).map(input => parseFloat(input.value));
+
+            if (dates.some(d => !d) || amounts.some(a => isNaN(a))) {
+                alert('Please fill in all date and amount fields');
+                return;
+            }
+
+            if (dates.length < 2) {
+                alert('Please add at least 2 cash flows');
+                return;
+            }
+
+            const dateObjects = dates.map(d => new Date(d));
+            const xirr = calculateXIRRValue(dateObjects, amounts);
+
+            if (xirr === null) {
+                alert('Unable to calculate XIRR. Please check your cash flows.');
+                return;
+            }
+
+            const totalInvested = amounts.filter(a => a < 0).reduce((sum, a) => sum + Math.abs(a), 0);
+            const totalReturns = amounts.filter(a => a > 0).reduce((sum, a) => sum + a, 0);
+            const netCashFlow = amounts.reduce((sum, a) => sum + a, 0);
+
+            xirrData = {
+                dates: dates,
+                amounts: amounts,
+                xirr: xirr,
+                totalInvested,
+                totalReturns,
+                netCashFlow
+            };
+
+            document.getElementById('xirrValue').textContent = (xirr * 100).toFixed(2) + '%';
+            document.getElementById('xirrDetails').innerHTML = `
+                <p><strong>Total Invested:</strong> ₹${totalInvested.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</p>
+                <p><strong>Total Returns:</strong> ₹${totalReturns.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</p>
+                <p><strong>Net Cash Flow:</strong> ₹${netCashFlow.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</p>
+                <p><strong>Number of Transactions:</strong> ${amounts.length}</p>
+            `;
+            document.getElementById('xirrResult').classList.add('show');
+        }
+
+        function calculateXIRRValue(dates, amounts) {
+            const maxIterations = 100;
+            const precision = 1e-6;
+            let guess = 0.1;
+
+            for (let i = 0; i < maxIterations; i++) {
+                let npv = 0;
+                let dnpv = 0;
+                const firstDate = dates[0];
+
+                for (let j = 0; j < dates.length; j++) {
+                    const days = (dates[j] - firstDate) / (1000 * 60 * 60 * 24);
+                    const years = days / 365;
+                    const factor = Math.pow(1 + guess, years);
+                    npv += amounts[j] / factor;
+                    dnpv += -years * amounts[j] / (factor * (1 + guess));
+                }
+
+                const newGuess = guess - npv / dnpv;
+
+                if (Math.abs(newGuess - guess) < precision) {
+                    return newGuess;
+                }
+
+                guess = newGuess;
+            }
+
+            return null;
+        }
+
+        function downloadCAGRExcel() {
+            const wb = XLSX.utils.book_new();
+            const wsData = [
+                ['SHAMS Calculator - CAGR Report'],
+                ['Generated on: ' + new Date().toLocaleString('en-IN')],
+                [],
+                ['Parameter', 'Value'],
+                ['Initial Investment', '₹' + cagrData.initial.toLocaleString('en-IN', {minimumFractionDigits: 2})],
+                ['Final Value', '₹' + cagrData.final.toLocaleString('en-IN', {minimumFractionDigits: 2})],
+                ['Investment Period', cagrData.years + ' years'],
+                [],
+                ['Results'],
+                ['CAGR', cagrData.cagr.toFixed(2) + '%'],
+                ['Absolute Return', '₹' + cagrData.absoluteReturn.toLocaleString('en-IN', {minimumFractionDigits: 2})],
+                ['Total Return', cagrData.percentageReturn.toFixed(2) + '%'],
+                [],
+                [],
+                ['Developed and designed by Shamsudeen EP']
+            ];
+
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            ws['!cols'] = [{wch: 20}, {wch: 25}];
+            XLSX.utils.book_append_sheet(wb, ws, 'CAGR Report');
+            XLSX.writeFile(wb, 'SHAMS_CAGR_Report.xlsx');
+        }
+
+        function downloadCAGRPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            doc.setFontSize(20);
+            doc.setTextColor(102, 126, 234);
+            doc.text('SHAMS Calculator', 105, 20, { align: 'center' });
+            
+            doc.setFontSize(16);
+            doc.text('CAGR Report', 105, 30, { align: 'center' });
+
+            doc.setFontSize(10);
+            doc.setTextColor(100);
+            doc.text('Generated on: ' + new Date().toLocaleString('en-IN'), 105, 38, { align: 'center' });
+
+            doc.setFontSize(12);
+            doc.setTextColor(0);
+            let y = 55;
+
+            doc.text('Investment Details:', 20, y);
+            y += 10;
+            doc.text(`Initial Investment: ₹${cagrData.initial.toLocaleString('en-IN', {minimumFractionDigits: 2})}`, 30, y);
+            y += 8;
+            doc.text(`Final Value: ₹${cagrData.final.toLocaleString('en-IN', {minimumFractionDigits: 2})}`, 30, y);
+            y += 8;
+            doc.text(`Investment Period: ${cagrData.years} years`, 30, y);
+
+            y += 15;
+            doc.setFontSize(14);
+            doc.setTextColor(102, 126, 234);
+            doc.text('Results:', 20, y);
+            
+            y += 10;
+            doc.setFontSize(12);
+            doc.setTextColor(0);
+            doc.text(`CAGR: ${cagrData.cagr.toFixed(2)}%`, 30, y);
+            y += 8;
+            doc.text(`Absolute Return: ₹${cagrData.absoluteReturn.toLocaleString('en-IN', {minimumFractionDigits: 2})}`, 30, y);
+            y += 8;
+            doc.text(`Total Return: ${cagrData.percentageReturn.toFixed(2)}%`, 30, y);
+
+            // Add footer
+            doc.setFontSize(10);
+            doc.setTextColor(100);
+            doc.text('Developed and designed by Shamsudeen EP', 105, 280, { align: 'center' });
+
+            doc.save('SHAMS_CAGR_Report.pdf');
+        }
+
+        function downloadXIRRExcel() {
+            const wb = XLSX.utils.book_new();
+            const wsData = [
+                ['SHAMS Calculator - XIRR Report'],
+                ['Generated on: ' + new Date().toLocaleString('en-IN')],
+                [],
+                ['Cash Flow Details'],
+                ['Date', 'Amount (₹)']
+            ];
+
+            for (let i = 0; i < xirrData.dates.length; i++) {
+                wsData.push([xirrData.dates[i], xirrData.amounts[i].toLocaleString('en-IN', {minimumFractionDigits: 2})]);
+            }
+
+            wsData.push([]);
+            wsData.push(['Results']);
+            wsData.push(['XIRR', (xirrData.xirr * 100).toFixed(2) + '%']);
+            wsData.push(['Total Invested', '₹' + xirrData.totalInvested.toLocaleString('en-IN', {minimumFractionDigits: 2})]);
+            wsData.push(['Total Returns', '₹' + xirrData.totalReturns.toLocaleString('en-IN', {minimumFractionDigits: 2})]);
+            wsData.push(['Net Cash Flow', '₹' + xirrData.netCashFlow.toLocaleString('en-IN', {minimumFractionDigits: 2})]);
+            wsData.push([]);
+            wsData.push([]);
+            wsData.push(['Developed and designed by Shamsudeen EP']);
+
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            ws['!cols'] = [{wch: 20}, {wch: 25}];
+            XLSX.utils.book_append_sheet(wb, ws, 'XIRR Report');
+            XLSX.writeFile(wb, 'SHAMS_XIRR_Report.xlsx');
+        }
+
+        function downloadXIRRPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            doc.setFontSize(20);
+            doc.setTextColor(102, 126, 234);
+            doc.text('SHAMS Calculator', 105, 20, { align: 'center' });
+            
+            doc.setFontSize(16);
+            doc.text('XIRR Report', 105, 30, { align: 'center' });
+
+            doc.setFontSize(10);
+            doc.setTextColor(100);
+            doc.text('Generated on: ' + new Date().toLocaleString('en-IN'), 105, 38, { align: 'center' });
+
+            doc.setFontSize(12);
+            doc.setTextColor(0);
+            let y = 55;
+
+            doc.text('Cash Flow Details:', 20, y);
+            y += 8;
+            
+            doc.setFontSize(10);
+            for (let i = 0; i < Math.min(xirrData.dates.length, 15); i++) {
+                doc.text(`${xirrData.dates[i]}: ₹${xirrData.amounts[i].toLocaleString('en-IN', {minimumFractionDigits: 2})}`, 30, y);
+                y += 6;
+            }
+
+            if (xirrData.dates.length > 15) {
+                doc.text(`... and ${xirrData.dates.length - 15} more transactions`, 30, y);
+                y += 6;
+            }
+
+            y += 8;
+            doc.setFontSize(14);
+            doc.setTextColor(102, 126, 234);
+            doc.text('Results:', 20, y);
+            
+            y += 10;
+            doc.setFontSize(12);
+            doc.setTextColor(0);
+            doc.text(`XIRR: ${(xirrData.xirr * 100).toFixed(2)}%`, 30, y);
+            y += 8;
+            doc.text(`Total Invested: ₹${xirrData.totalInvested.toLocaleString('en-IN', {minimumFractionDigits: 2})}`, 30, y);
+            y += 8;
+            doc.text(`Total Returns: ₹${xirrData.totalReturns.toLocaleString('en-IN', {minimumFractionDigits: 2})}`, 30, y);
+            y += 8;
+            doc.text(`Net Cash Flow: ₹${xirrData.netCashFlow.toLocaleString('en-IN', {minimumFractionDigits: 2})}`, 30, y);
+
+            // Add footer
+            doc.setFontSize(10);
+            doc.setTextColor(100);
+            doc.text('Developed and designed by Shamsudeen EP', 105, 280, { align: 'center' });
+
+            doc.save('SHAMS_XIRR_Report.pdf');
+        }
+    </script>
+</body>
+</html>
